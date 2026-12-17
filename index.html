@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>免費抽獎蒐集</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171114;color:#f5eef2;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:4px 0 2px;white-space:nowrap}
+.sub{color:#b9a7b4;font-size:13px;margin-bottom:10px}
+.remind{background:#241a20;border:1px solid #3a2a34;border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.remind h2{font-size:16px;margin:0 0 4px}.remind p{margin:0;color:#cbb8c6;font-size:13px}
+.remind .item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #33252e;font-size:14px}
+.remind a{color:#ff8fab;text-decoration:none;white-space:nowrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.today{background:#ff4d6d;color:#fff}.soon{background:#ff8fab;color:#3d0a18}.done{background:#4a3a44;color:#e8dbe4}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 14px;background:#2c2028;color:#f5eef2}
+button.primary{background:#ff4d6d;color:#fff;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d6d;margin-left:6px;vertical-align:2px}
+.filters{display:none;background:#241a20;border:1px solid #3a2a34;border-radius:14px;padding:12px;margin-bottom:12px}
+.filters.open{display:block}
+.filters input[type=search],.filters select{width:100%;padding:9px;border-radius:10px;border:1px solid #4a3642;background:#171114;color:#f5eef2;margin-bottom:8px;font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{padding:5px 11px;font-size:13px}.chip.on{background:#ff4d6d;color:#fff;font-weight:700}
+label.tgl{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.card{background:#21171d;border:1px solid #372832;border-radius:16px;margin-bottom:12px;overflow:hidden}
+.prize{padding:10px 14px;color:#fff}
+.prize .top{display:flex;align-items:center;gap:8px;font-size:13px}
+.plat{background:rgba(0,0,0,.35);padding:2px 9px;border-radius:999px;font-weight:700}
+.heart{margin-left:auto;background:rgba(0,0,0,.25);width:34px;height:34px;padding:0;font-size:17px}
+.heart.on{color:#ff4d6d}
+.prize .row{display:flex;align-items:center;gap:10px;margin-top:4px}
+.prize .name{font-size:24px;font-weight:800;line-height:1.25;flex:1}
+.win{background:rgba(0,0,0,.35);padding:4px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+.body{padding:10px 14px 12px}
+.title{font-size:18px;font-weight:800;line-height:1.3}
+.host{color:#b9a7b4;font-size:13px;margin:2px 0 8px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.b-gen{background:#0e5c3f;color:#a7f3d0}.b-res{background:#7c2d12;color:#fed7aa}.b-free{background:#134e4a;color:#99f6e4}.b-left{background:#ff4d6d;color:#fff}
+.info{display:flex;flex-wrap:wrap;gap:6px 18px;background:#171114;border-radius:10px;padding:8px 10px;font-size:14px;margin-bottom:8px}
+.info b{color:#ff8fab}
+.how{font-size:14px;line-height:1.55}.note{color:#b9a7b4;font-size:13px;margin-top:4px;line-height:1.5}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts a{text-decoration:none}
+.collapsed{display:flex;gap:8px;align-items:center;padding:10px 14px;cursor:pointer}
+.collapsed .t{font-weight:700;flex:1}
+.meta{color:#b9a7b4;font-size:12px;white-space:nowrap}
+.empty{color:#b9a7b4;text-align:center;padding:30px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>免費抽獎蒐集</h1>
+<div class="sub" id="updated">載入中…</div>
+<div class="remind" id="remind"></div>
+<div class="bar"><button id="ftoggle">篩選功能 ▾</button><span class="sub" id="count" style="margin:0"></span></div>
+<div class="filters" id="filters">
+<input type="search" id="q" placeholder="搜尋活動、獎品、主辦…">
+<div class="chips" id="plats"></div>
+<div class="chips" id="types"></div>
+<select id="sort">
+<option value="deadline">排序：截止日近到遠</option>
+<option value="announce">排序：公佈日近到遠</option>
+<option value="winners">排序：名額多到少</option>
+</select>
+<label class="tgl"><input type="checkbox" id="onlyGeneral"> 只看一般人可參加</label>
+<label class="tgl"><input type="checkbox" id="onlyUnjoined"> 只看未參加</label>
+<label class="tgl"><input type="checkbox" id="onlyFav"> 只看收藏</label>
+<label class="tgl"><input type="checkbox" id="showExpired"> 顯示已截止</label>
+</div>
+<div id="list"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let items=[],plat="全部",type="全部",expanded=new Set();
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"{}")}catch(e){return{}}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+let joined=store.get("fg_joined"),favs=store.get("fg_favs");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TZ="Asia/Taipei";
+const fmtD=d=>new Intl.DateTimeFormat("zh-TW",{timeZone:TZ,month:"numeric",day:"numeric"}).format(d);
+const fmtT=d=>new Intl.DateTimeFormat("zh-TW",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
+function taipeiDateKey(d){return new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
+function daysLeft(deadline){const a=new Date(taipeiDateKey(new Date())+"T00:00:00+08:00"),b=new Date(taipeiDateKey(new Date(deadline))+"T00:00:00+08:00");return Math.round((b-a)/864e5)}
+function announceDates(it){if(it.announcement_dates&&it.announcement_dates.length)return it.announcement_dates.map(x=>new Date(x));return it.announcement_at?[new Date(it.announcement_at)]:[]}
+function nextAnnounce(it){const now=Date.now();const ds=announceDates(it);return ds.find(d=>d.getTime()>=now-864e5)||ds[ds.length-1]||null}
+function deadlineText(it){const d=new Date(it.deadline_at);const t=fmtT(d);
+ if(t==="00:00"){const prev=new Date(d.getTime()-864e5);return fmtD(prev)+" 24:00 截止"}
+ return fmtD(d)+" "+(it.deadline_estimated?"約 ":"")+t+" 截止"+(it.deadline_estimated?"（以原文為準）":"")}
+function announceText(it){const d=nextAnnounce(it);
+ if(!d)return "中獎公佈："+(it.announcement_text||"未公布");
+ const label=it.announcement_precision==="latest"?"最晚 "+fmtD(d)+" 公佈":it.announcement_precision==="weekly"?"下一梯 "+fmtD(d)+" 公佈":fmtD(d)+" 公佈";
+ return "中獎公佈："+label+(it.announcement_text?"（"+it.announcement_text+"）":"")}
+function announceBadge(it){const d=nextAnnounce(it);if(!d)return "";
+ const dl=daysLeft(d);
+ if(it.announcement_precision==="latest"&&dl<0)return '<span class="badge done">已公佈</span>';
+ if(dl===0)return '<span class="badge today">今天公佈</span>';
+ if(dl>0&&dl<=3)return '<span class="badge soon">即將公佈</span>';
+ if(dl<0)return '<span class="badge done">已公佈</span>';return ""}
+const colors=[["#3f6212","#eab308"],["#9a3412","#f97316"],["#155e75","#06b6d4"],["#831843","#ec4899"],["#365314","#84cc16"],["#713f12","#f59e0b"],["#134e4a","#2dd4bf"],["#581c87","#a855f7"]];
+function ics(it){const ds=announceDates(it);if(!ds.length)return;
+ const pad=n=>String(n).padStart(2,"0");
+ const stamp=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z";
+ let ev=ds.map((d,i)=>{let start=new Date(d);if(fmtT(start)==="00:00")start=new Date(taipeiDateKey(start)+"T09:00:00+08:00");
+  const end=new Date(start.getTime()+36e5);
+  return ["BEGIN:VEVENT","UID:"+it.source_url+"-"+i+"@free-giveaways","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(start),"DTEND:"+stamp(end),
+  "SUMMARY:中獎公佈："+it.title,"DESCRIPTION:獎品："+it.prize+"\\n原文："+it.source_url,
+  "BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:中獎公佈提醒","END:VALARM","END:VEVENT"].join("\r\n")}).join("\r\n");
+ const blob=new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//free-giveaways//TW",ev,"END:VCALENDAR"].join("\r\n")],{type:"text/calendar"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=it.title+".ics";a.click();URL.revokeObjectURL(a.href)}
+function gcal(it){const d=nextAnnounce(it);if(!d)return "#";let start=new Date(d);
+ if(fmtT(start)==="00:00")start=new Date(taipeiDateKey(start)+"T09:00:00+08:00");
+ const end=new Date(start.getTime()+36e5);const f=x=>x.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+ return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("中獎公佈："+it.title)+"&dates="+f(start)+"/"+f(end)+"&details="+encodeURIComponent("獎品："+it.prize+"\n原文："+it.source_url)}
+function linkBtn(it){if(it.link_kind==="participation"&&it.participation_url)return '<a href="'+esc(it.participation_url)+'" target="_blank" rel="noopener"><button class="primary">到參加頁 ↗</button></a>';
+ if(it.link_kind==="announcement")return '<a href="'+esc(it.source_url)+'" target="_blank" rel="noopener"><button class="primary">看活動公告 ↗</button></a>';
+ return '<a href="'+esc(it.source_url)+'" target="_blank" rel="noopener"><button class="primary">到原文參加 ↗</button></a>'}
+function renderRemind(){const mine=items.filter(it=>joined[it.source_url]);
+ const withD=mine.filter(it=>nextAnnounce(it)).sort((a,b)=>nextAnnounce(a)-nextAnnounce(b));
+ const noD=mine.filter(it=>!nextAnnounce(it));
+ let h="<h2>🔔 開獎提醒</h2>";
+ if(!mine.length)h+="<p>標記「已參加」後，這裡會依公佈日列出要去看結果的活動。</p>";
+ h+=withD.map(it=>'<div class="item"><span>'+esc(it.title)+' '+announceBadge(it)+'<br><span class="meta">'+esc(announceText(it))+'</span></span><a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">看原文 ↗</a></div>').join("");
+ if(noD.length)h+='<div class="item"><span>公佈時間未公布，記得回原文看（'+noD.length+'）</span></div>'+noD.map(it=>'<div class="item"><span>'+esc(it.title)+'</span><a href="'+esc(it.source_url)+'" target="_blank" rel="noopener">看原文 ↗</a></div>').join("");
+ $("#remind").innerHTML=h}
+function card(it,i){const key=it.source_url;const isJ=!!joined[key];
+ if(isJ&&!expanded.has(key)){const d=nextAnnounce(it);
+  return '<div class="card"><div class="collapsed" data-expand="'+esc(key)+'"><span class="t">'+esc(it.title)+'</span><span class="badge b-gen">已參加</span><span class="meta">'+esc(joined[key])+(d?" · "+fmtD(d)+" 公佈":"")+'</span>'+announceBadge(it)+'</div></div>'}
+ const c=colors[i%colors.length];const dl=daysLeft(it.deadline_at);
+ const elig=it.eligibility==="restricted"?'<span class="badge b-res">限定資格：'+esc(it.eligibility_note||"見原文")+'</span>':'<span class="badge b-gen">一般人可參加</span>';
+ return '<div class="card"><div class="prize" style="background:linear-gradient(120deg,'+c[0]+','+c[1]+')">'
+ +'<div class="top">'+it.platforms.map(p=>'<span class="plat">'+esc(p)+'</span>').join("")+'<span>'+esc(it.prize_type)+'</span>'
+ +'<button class="heart'+(favs[key]?" on":"")+'" data-fav="'+esc(key)+'">'+(favs[key]?"♥":"♡")+'</button></div>'
+ +'<div class="row"><div class="name">'+esc(it.prize)+'</div><span class="win">名額：'+esc(it.winners_text)+'</span></div></div>'
+ +'<div class="body"><div class="title">'+esc(it.title)+'</div><div class="host">主辦：'+esc(it.host)+'</div>'
+ +'<div class="badges">'+elig+'<span class="badge b-free">免消費</span><span class="badge b-left">'+(dl<0?"已截止":dl===0?"今天截止":"剩 "+dl+" 天")+'</span></div>'
+ +'<div class="info"><span>截止：<b>'+esc(deadlineText(it))+'</b></span><span>'+esc(announceText(it))+' '+announceBadge(it)+'</span></div>'
+ +'<div class="how">參加方式：'+esc(it.how_to)+'</div>'+(it.note?'<div class="note">'+esc(it.note)+'</div>':"")
+ +'<div class="acts">'+linkBtn(it)
+ +(isJ?'<button data-unjoin="'+esc(key)+'">取消已參加</button>':'<button data-join="'+esc(key)+'">標記已參加</button>')
+ +(nextAnnounce(it)?'<button data-ics="'+esc(key)+'">加入行事曆</button><a href="'+esc(gcal(it))+'" target="_blank" rel="noopener"><button>Google 行事曆</button></a>':"")
+ +'</div></div></div>'}
+function render(){renderRemind();
+ const q=$("#q").value.trim();let list=items.filter(it=>{
+  if(!$("#showExpired").checked&&daysLeft(it.deadline_at)<0)return false;
+  if(plat!=="全部"&&!it.platforms.includes(plat))return false;
+  if(type!=="全部"&&it.prize_type!==type)return false;
+  if($("#onlyGeneral").checked&&it.eligibility==="restricted")return false;
+  if($("#onlyUnjoined").checked&&joined[it.source_url])return false;
+  if($("#onlyFav").checked&&!favs[it.source_url])return false;
+  if(q&&!(it.title+it.prize+it.host+it.how_to).includes(q))return false;return true});
+ const s=$("#sort").value;
+ list.sort((a,b)=>s==="winners"?(b.winners_count||0)-(a.winners_count||0):s==="announce"?((nextAnnounce(a)||new Date(864e13))-(nextAnnounce(b)||new Date(864e13))):new Date(a.deadline_at)-new Date(b.deadline_at));
+ $("#count").textContent="共 "+list.length+" 筆";
+ $("#list").innerHTML=list.length?list.map(card).join(""):'<div class="empty">沒有符合的活動</div>';
+ const active=q||plat!=="全部"||type!=="全部"||$("#onlyGeneral").checked||$("#onlyUnjoined").checked||$("#onlyFav").checked||$("#showExpired").checked;
+ $("#ftoggle").innerHTML="篩選功能 "+($("#filters").classList.contains("open")?"▴":"▾")+(active?'<span class="dot"></span>':"")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-join],[data-unjoin],[data-fav],[data-ics],[data-expand]");if(!t)return;
+ const find=k=>items.find(it=>it.source_url===k);
+ if(t.dataset.join){joined[t.dataset.join]=taipeiDateKey(new Date());store.set("fg_joined",joined)}
+ if(t.dataset.unjoin){delete joined[t.dataset.unjoin];store.set("fg_joined",joined);expanded.delete(t.dataset.unjoin)}
+ if(t.dataset.fav){favs[t.dataset.fav]?delete favs[t.dataset.fav]:favs[t.dataset.fav]=1;store.set("fg_favs",favs)}
+ if(t.dataset.ics){ics(find(t.dataset.ics));return}
+ if(t.dataset.expand){expanded.add(t.dataset.expand)}
+ render()});
+$("#ftoggle").onclick=()=>{$("#filters").classList.toggle("open");render()};
+["q","sort","onlyGeneral","onlyUnjoined","onlyFav","showExpired"].forEach(id=>$("#"+id).addEventListener("input",render));
+function chips(el,vals,get,set){el.innerHTML=vals.map(v=>'<button class="chip'+(get()===v?" on":"")+'" data-v="'+esc(v)+'">'+esc(v)+'</button>').join("");
+ el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{set(b.dataset.v);chips(el,vals,get,set);render()})}
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(data=>{
+ items=data.items||[];
+ $("#updated").textContent="資料更新："+(data.updated_at||"")+"（台北時間）· 每天中午與午夜自動更新";
+ chips($("#plats"),["全部",...new Set(items.flatMap(it=>it.platforms))],()=>plat,v=>plat=v);
+ chips($("#types"),["全部",...new Set(items.map(it=>it.prize_type))],()=>type,v=>type=v);
+ render();
+}).catch(()=>{$("#updated").textContent="資料載入失敗，請重新整理";});
+</script>
+</body>
+</html>
